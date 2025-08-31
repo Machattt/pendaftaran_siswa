@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pendaftaran Siswa</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Pendaftaran Siswa Baru</h1>
+        </header>
+
+        <div class="main-content">
+            <div class="form-section">
+                <h2>Formulir Pendaftaran Siswa Baru</h2>
+                <form id="studentForm">
+                    <div class="form-group">
+                        <label for="nama">Nama Lengkap</label>
+                        <input type="text" id="nama" placeholder="Masukkan nama lengkap">
+                        <span class="error" id="errorNama"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nisn">NISN</label>
+                        <input type="text" id="nisn" placeholder="Masukkan NISN">
+                        <span class="error" id="errorNisn"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tglLahir">Tanggal Lahir</label>
+                        <input type="date" id="tglLahir">
+                        <span class="error" id="errorTglLahir"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="alamat">Alamat</label>
+                        <textarea id="alamat" rows="2" placeholder="Masukkan alamat lengkap"></textarea>
+                        <span class="error" id="errorAlamat"></span>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="text" id="email" placeholder="Masukkan email">
+                            <span class="error" id="errorEmail"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="telepon">Telepon</label>
+                            <input type="text" id="telepon" placeholder="Masukkan telepon">
+                            <span class="error" id="errorTelepon"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Jenis Kelamin</label>
+                            <div class="radio-group">
+                                <label>
+                                    <input type="radio" name="gender" value="Laki-laki">
+                                    Laki-laki
+                                </label>
+                                <label>
+                                    <input type="radio" name="gender" value="Perempuan">
+                                    Perempuan
+                                </label>
+                            </div>
+                            <span class="error" id="errorGender"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="jurusan">Jurusan</label>
+                            <select id="jurusan">
+                                <option value="">Pilih Jurusan</option>
+                                <option value="Akuntansi">Akuntansi</option>
+                                <option value="Bisnis Daring dan Pemasaran">Bisnis Daring dan Pemasaran</option>
+                                <option value="Manajemen Perkantoran">Manajemen Perkantoran</option>
+                                <option value="Manajemen Logistik">Manajemen Logistik</option>
+                                <option value="Rekayasa Perangkat Lunak">Rekayasa Perangkat Lunak</option>
+                                <option value="Teknik Komputer dan Jaringan">Teknik Komputer dan Jaringan</option>
+                                <option value="Desain Komunikasi Visual">Desain Komunikasi Visual</option>
+                                <option value="Produksi Siaran Program Pertelevisian">Produksi Siaran Program Pertelevisian</option>
+                                <option value="Perhotelan">Perhotelan</option>
+                            </select>
+                            <span class="error" id="errorJurusan"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Daftar</button>
+                        <button type="button" id="resetBtn" class="btn btn-secondary">Reset</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="data-section">
+                <h2>Data Siswa Baru</h2>
+                
+                <div class="table-wrapper">
+                    <table id="studentsTable">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama</th>
+                                <th>Jurusan</th>
+                                <th>Telepon</th>
+                                <th>Opsi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="actions">
+                    <button id="clearAllBtn" class="btn btn-danger">Hapus Semua Data Siswa</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // data siswa
+        let students = [];
+        let editingId = null;
+
+        // elemen dom
+        const studentForm = document.getElementById('studentForm');
+        const resetBtn = document.getElementById('resetBtn');
+        const tableBody = document.getElementById('tableBody');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+
+        // generate id
+        function generateId() {
+            return 'student-' + Date.now();
+        }
+
+        // format tanggal
+        function formatDate(dateString) {
+            const options = { day: '2-digit', month: '2-digit', year: 'numeric' };
+            return new Date(dateString).toLocaleDateString('id-ID', options);
+        }
+
+        // validasi form
+        function validateForm() {
+            let isValid = true;
+            
+            // code reset error
+            document.querySelectorAll('.error').forEach(el => el.textContent = '');
+            document.querySelectorAll('input, textarea, select').forEach(input => {
+                input.classList.remove('invalid');
+            });
+            
+            // validasi nama
+            const nama = document.getElementById('nama').value.trim();
+            if (!nama) {
+                document.getElementById('errorNama').textContent = 'Nama wajib diisi';
+                document.getElementById('nama').classList.add('invalid');
+                isValid = false;
+            }
+            
+            // validasi nisn
+            const nisn = document.getElementById('nisn').value.trim();
+            if (!nisn) {
+                document.getElementById('errorNisn').textContent = 'NISN wajib diisi';
+                document.getElementById('nisn').classList.add('invalid');
+                isValid = false;
+            }
+            
+            // validasi tgllahir 
+            const tglLahir = document.getElementById('tglLahir').value;
+            if (!tglLahir) {
+                document.getElementById('errorTglLahir').textContent = 'Tanggal lahir wajib diisi';
+                document.getElementById('tglLahir').classList.add('invalid');
+                isValid = false;
+            }
+            
+            // validasi alamat
+            const alamat = document.getElementById('alamat').value.trim();
+            if (!alamat) {
+                document.getElementById('errorAlamat').textContent = 'Alamat wajib diisi';
+                document.getElementById('alamat').classList.add('invalid');
+                isValid = false;
+            }
+            
+            // validasi email
+            const email = document.getElementById('email').value.trim();
+            if (!email) {
+                document.getElementById('errorEmail').textContent = 'Email wajib diisi';
+                document.getElementById('email').classList.add('invalid');
+                isValid = false;
+            } else if (!email.includes('@')) {
+                document.getElementById('errorEmail').textContent = 'Email harus valid';
+                document.getElementById('email').classList.add('invalid');
+                isValid = false;
+            }
+            
+            // validasi telepon
+            const telepon = document.getElementById('telepon').value.trim();
+            if (!telepon) {
+                document.getElementById('errorTelepon').textContent = 'Telepon wajib diisi';
+                document.getElementById('telepon').classList.add('invalid');
+                isValid = false;
+            } else if (!/^\d+$/.test(telepon)) {
+                document.getElementById('errorTelepon').textContent = 'Hanya angka yang diperbolehkan';
+                document.getElementById('telepon').classList.add('invalid');
+                isValid = false;
+            } else if (telepon.length < 10) {
+                document.getElementById('errorTelepon').textContent = 'Minimal 10 digit';
+                document.getElementById('telepon').classList.add('invalid');
+                isValid = false;
+            }
+            
+            // validasi jenis kelamin
+            const gender = document.querySelector('input[name="gender"]:checked');
+            if (!gender) {
+                document.getElementById('errorGender').textContent = 'Pilih jenis kelamin';
+                isValid = false;
+            }
+            
+            // validasi jurusan
+            const jurusan = document.getElementById('jurusan').value;
+            if (!jurusan) {
+                document.getElementById('errorJurusan').textContent = 'Pilih jurusan';
+                document.getElementById('jurusan').classList.add('invalid');
+                isValid = false;
+            }
+            
+            return isValid;
+        }
+
+        // code reset form
+        function resetForm() {
+            studentForm.reset();
+            editingId = null;
+            document.querySelectorAll('.error').forEach(el => el.textContent = '');
+            document.querySelectorAll('input, textarea, select').forEach(input => {
+                input.classList.remove('invalid');
+            });
+            document.querySelector('.btn-primary').textContent = 'Daftar';
+        }
+
+        // code simpan data siswa
+        function saveStudent(e) {
+            e.preventDefault();
+            
+            if (!validateForm()) return;
+            
+            const student = {
+                id: editingId || generateId(),
+                nama: document.getElementById('nama').value.trim(),
+                nisn: document.getElementById('nisn').value.trim(),
+                tglLahir: document.getElementById('tglLahir').value,
+                alamat: document.getElementById('alamat').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                telepon: document.getElementById('telepon').value.trim(),
+                gender: document.querySelector('input[name="gender"]:checked').value,
+                jurusan: document.getElementById('jurusan').value,
+                tglDaftar: editingId ? 
+                    students.find(s => s.id === editingId).tglDaftar : 
+                    new Date().toISOString()
+            };
+            
+            if (editingId) {
+                // update data siswa
+                const index = students.findIndex(s => s.id === editingId);
+                if (index !== -1) {
+                    students[index] = student;
+                }
+            } else {
+                // tambah data baru siswa
+                students.push(student);
+            }
+            
+            // simpan ke localStorage
+            localStorage.setItem('studentsData', JSON.stringify(students));
+            
+            // code reset form dan perbarui tabel
+            resetForm();
+            renderTable();
+        }
+
+        // edit siswa
+        function editStudent(id) {
+            const student = students.find(s => s.id === id);
+            if (student) {
+                document.getElementById('nama').value = student.nama;
+                document.getElementById('nisn').value = student.nisn;
+                document.getElementById('tglLahir').value = student.tglLahir;
+                document.getElementById('alamat').value = student.alamat;
+                document.getElementById('email').value = student.email;
+                document.getElementById('telepon').value = student.telepon;
+                
+                // code radio button atau gender
+                document.querySelectorAll('input[name="gender"]').forEach(radio => {
+                    radio.checked = (radio.value === student.gender);
+                });
+                
+                document.getElementById('jurusan').value = student.jurusan;
+                
+                editingId = id;
+                document.querySelector('.btn-primary').textContent = 'Update';
+                
+                // code scroll ke form
+                document.querySelector('.form-section').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // hapus data siswa
+        function deleteStudent(id) {
+            if (confirm('Yakin ingin menghapus data siswa ini?')) {
+                students = students.filter(s => s.id !== id);
+                localStorage.setItem('studentsData', JSON.stringify(students));
+                renderTable();
+            }
+        }
+
+        // hapus semua data siswa
+        function clearAllData() {
+            if (students.length === 0) {
+                alert('Tidak ada data siswa baru.');
+                return;
+            }
+            
+            if (confirm('Yakin ingin menghapus semua data siswa?')) {
+                students = [];
+                localStorage.setItem('studentsData', JSON.stringify(students));
+                renderTable();
+            }
+        }
+
+        // code render tabel
+        function renderTable() {
+            // kosongkan tabel
+            tableBody.innerHTML = '';
+            
+            // isi tabel dengan data
+            students.forEach((student, index) => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${student.nama}</td>
+                    <td>${student.jurusan}</td>
+                    <td>${student.telepon}</td>
+                    <td class="actions">
+                        <button class="btn-edit" onclick="editStudent('${student.id}')">Edit</button>
+                        <button class="btn-delete" onclick="deleteStudent('${student.id}')">Hapus</button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+
+        // code event listeners
+        studentForm.addEventListener('submit', saveStudent);
+        resetBtn.addEventListener('click', resetForm);
+        clearAllBtn.addEventListener('click', clearAllData);
+
+        // load data dari localStorage
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedData = localStorage.getItem('studentsData');
+            if (savedData) {
+                students = JSON.parse(savedData);
+                renderTable();
+            }
+        });
+    </script>
+</body>
+</html>
